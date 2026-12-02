@@ -69,6 +69,128 @@ const routes = {
   sources: ['Sources & notes', 'Sources & notes', 'Check the published tables and how the figures are defined.']
 };
 
+const helpText = {
+  r: 'Money the government receives during the year from taxes, grants and other regular income. Borrowed money is tracked separately.',
+  e: 'What the government spends during the year on services, salaries, interest and longer-term investments such as roads.',
+  f: 'The gap between spending and the receipts available to pay for it, before borrowing. This is how much financing the government needs for the year.',
+  estimate: 'India’s financial year runs from April to March. Actuals are recorded figures. A budget estimate is the original plan. A revised estimate is an updated projection.',
+  surplus: 'Receipts available before borrowing exceeded spending for the year. The number is the size of that gap.',
+  d: 'What the government still owes at the end of March. The percentage compares that balance with the size of the economy.',
+  'trend-flows': 'Compare regular income with spending across financial years. The gap between the two lines can differ from the fiscal deficit because other receipts also help cover spending.',
+  'trend-debt': 'Track how much the government still owed at the end of each financial year. Each point is an end-March balance.',
+  'trend-deficit': 'See how much financing the government needed each year. A value below zero means the government recorded a surplus.',
+  spending: 'See what the spending total is made of. Revenue spending covers running costs such as salaries and interest. Capital spending includes long-term investments.',
+  rankings: 'Sort states and union territories by the selected measure for the same year. Debt as a share of GSDP compares debt with the size of each state’s economy.',
+  table: 'Read the figures behind the charts by financial year. A dash means a figure is unavailable. Check the Status column to see whether a figure comes from accounts or estimates.',
+  receipts: 'See which taxes, transfers, grants and other income make up the government’s regular revenue. For states, the share of Union taxes is money passed on by the Centre.',
+  capital: 'Money received without taking on new debt, such as repayments of loans the government previously made or proceeds from asset sales.',
+  gross: 'How much the government borrowed during the year before subtracting repayments on existing loans or bonds.',
+  financing: 'See how the government covered its funding gap during the year. A negative amount shows that a source reduced the funds available, for example through net repayment.',
+  liabilities: 'See what was still owed at the end of March, broken down by type of debt or lender where the RBI identifies one.',
+  interest: 'See the cost of borrowing during the year, grouped by the type of loan or bond. The Centre and the National Small Savings Fund appear separately where reported.',
+  'combined-interest': 'Total interest for the Centre and states combined. This RBI table provides one total for all debt categories.',
+  holdings: 'See how much of this type of government security each investor group held at year-end. These percentages describe ownership. Interest payments are reported separately.',
+  sources: 'Open the original RBI tables to check a figure or see how it was reported.',
+  coverage: 'Check which years and governments are covered. Follow the other portals for audited accounts, monthly figures and newer budgets.',
+  'source-detail': 'Find the RBI tables behind the detailed revenue, borrowing and interest charts.',
+  disclaimer: 'See where the public data comes from and how to verify it before relying on a figure.',
+  methodology: 'Check how the tracker defines each measure, which governments it includes, and which figures are estimates.'
+};
+
+function helpButton(key, label) {
+  return '<button type="button" class="help-trigger" data-help="' + key + '" aria-label="About ' + label +
+    '" aria-expanded="false" aria-controls="section-help">?</button>';
+}
+
+document.querySelectorAll('[data-help-for]').forEach(node => {
+  const label = node.dataset.helpLabel || node.previousElementSibling.textContent;
+  node.innerHTML = helpButton(node.dataset.helpFor, label);
+});
+
+const helpPopup = $('section-help');
+let helpAnchor;
+let helpPinned = false;
+let helpCloseTimer;
+
+function positionHelp() {
+  if (!helpAnchor) return;
+  const anchor = helpAnchor.getBoundingClientRect();
+  if (anchor.bottom < 0 || anchor.top > window.innerHeight) {
+    closeHelp();
+    return;
+  }
+  const margin = 12;
+  const gap = 6;
+  const height = helpPopup.offsetHeight;
+  const top = anchor.bottom + gap + height <= window.innerHeight - margin ?
+    anchor.bottom + gap : Math.max(margin, anchor.top - gap - height);
+  const left = Math.max(margin, Math.min(anchor.left, window.innerWidth - helpPopup.offsetWidth - margin));
+  helpPopup.style.top = top + 'px';
+  helpPopup.style.left = left + 'px';
+}
+
+function cancelHelpClose() {
+  clearTimeout(helpCloseTimer);
+}
+
+function closeHelp() {
+  cancelHelpClose();
+  if (!helpAnchor) return;
+  helpAnchor.setAttribute('aria-expanded', 'false');
+  helpAnchor.removeAttribute('aria-describedby');
+  helpAnchor = null;
+  helpPinned = false;
+  helpPopup.hidden = true;
+}
+
+function openHelp(anchor, pin = false) {
+  const key = anchor.dataset.help;
+  const message = helpText[key === 'trends' ? 'trend-' + selection.trend : key];
+  if (!message) return;
+  if (anchor !== helpAnchor) closeHelp();
+  cancelHelpClose();
+  helpAnchor = anchor;
+  helpPinned = pin;
+  helpPopup.textContent = message;
+  helpPopup.hidden = false;
+  anchor.setAttribute('aria-expanded', 'true');
+  anchor.setAttribute('aria-describedby', helpPopup.id);
+  positionHelp();
+}
+
+document.addEventListener('click', event => {
+  const anchor = event.target.closest('.help-trigger');
+  if (anchor) {
+    if (anchor === helpAnchor && helpPinned) closeHelp();
+    else openHelp(anchor, true);
+  } else if (!helpPopup.contains(event.target)) {
+    closeHelp();
+  }
+});
+
+document.addEventListener('pointerover', event => {
+  if (event.pointerType !== 'mouse' || helpPinned) return;
+  if (helpPopup.contains(event.target)) cancelHelpClose();
+  else {
+    const anchor = event.target.closest('.help-trigger');
+    if (anchor) openHelp(anchor);
+  }
+});
+
+document.addEventListener('pointerout', event => {
+  if (event.pointerType !== 'mouse' || !helpAnchor || helpPinned) return;
+  if (helpAnchor.contains(event.target) || helpPopup.contains(event.target)) {
+    cancelHelpClose();
+    helpCloseTimer = setTimeout(closeHelp, 180);
+  }
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && helpAnchor) closeHelp();
+});
+window.addEventListener('resize', positionHelp);
+window.addEventListener('scroll', positionHelp, true);
+
 const shared = new URLSearchParams(location.search);
 const sharedYear = Number(shared.get('year'));
 const selection = {
@@ -156,6 +278,7 @@ function yearsForView() {
 }
 
 function render() {
+  closeHelp();
   const { route, region } = selection;
   const [crumb, title, subtitle] = routes[route];
   $('crumb').textContent = crumb;
@@ -216,7 +339,8 @@ function renderOverview() {
     const cardLabel = key === 'f' && row.f < 0 ? 'Fiscal surplus' : label;
     const cardValue = key === 'f' && row.f < 0 ? -row.f : row[key];
     return '<article class="card"><span class="card-icon" style="--tone:' + color + ';--tone-bg:' + background +
-      '">' + icon(glyph) + '</span><h3>' + cardLabel + '</h3><strong class="value" title="' + exactMoney(cardValue) + '">' +
+      '">' + icon(glyph) + '</span><div class="help-heading"><h3>' + cardLabel + '</h3>' +
+      helpButton(row.f < 0 && key === 'f' ? 'surplus' : key, cardLabel) + '</div><strong class="value" title="' + exactMoney(cardValue) + '">' +
       money(cardValue) + '</strong><small>' + caption + '</small></article>';
   }).join('');
   trendButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.trend === trend)));
@@ -455,7 +579,7 @@ function detailGroups() {
   const groups = detailOrder.filter(key => records[key]).map(key => {
     const [title, totalLabel, description] = detailSettings[key];
     return {
-      ...records[key], title, totalLabel, description: region === india && key === 'interest' ?
+      ...records[key], title, totalLabel, help: key === 'interest' && region === india ? 'combined-interest' : key, description: region === india && key === 'interest' ?
         'The combined RBI table reports total interest. See the ownership charts for who held securities at year-end.' : description,
       scope: region, basis: status(year)
     };
@@ -471,7 +595,7 @@ function detailGroups() {
       if (!holdings[scope]) return;
       groups.push({...holdings[scope], title, totalLabel: 'Securities outstanding',
         description: 'Share held by investor group at end-March. The RBI reports ownership shares separately from interest paid.',
-        scope, basis: 'End-March holdings', shares: true});
+        scope, basis: 'End-March holdings', shares: true, help: 'holdings'});
     });
   }
   return groups;
@@ -497,8 +621,8 @@ function renderFiscalDetails() {
         '</dd><div class="rank-track" aria-hidden="true"><span class="rank-fill ' + (value < 0 ? 'negative' : '') +
         '" style="--left:' + left + '%;--width:' + width + '%"></span></div></div>';
     }).join('');
-    return '<section class="panel detail-card"><div class="panel-head"><div><h2>' + group.title +
-      '</h2><p>' + group.description + '</p></div></div><div class="detail-total"><span>' + group.totalLabel +
+    return '<section class="panel detail-card"><div class="panel-head"><div><div class="help-heading"><h2>' + group.title +
+      '</h2>' + helpButton(group.help, group.title) + '</div><p>' + group.description + '</p></div></div><div class="detail-total"><span>' + group.totalLabel +
       '</span><strong title="' + exactMoney(group.total) + '">' + money(group.total) + '</strong></div>' +
       (rows ? '<dl class="detail-lines">' + rows + '</dl>' : '') +
       '<div class="detail-foot"><span>FY ' + fy(selection.year) + ' · ' + group.basis + '</span><a href="' +

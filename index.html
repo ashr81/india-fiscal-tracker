@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore India's government revenue, expenditure, borrowing and debt by fiscal year.">
   <title>India Fiscal Tracker</title>
-  <link rel="stylesheet" href="style.css?v=2">
-  <script src="app.js?v=2" defer></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script src="app.js?v=3" defer></script>
 </head>
 <body>
   <div class="layout">
@@ -34,47 +34,47 @@
         </div>
         <section id="overview" class="view" hidden>
           <div class="hero">
-            <div class="hero-content"><div class="hero-label"><span></span><span id="hero-label"></span></div><h2 id="hero-title"></h2><p id="hero-sub"></p><div id="hero-badge" class="hero-badge"></div></div>
+            <div class="hero-content"><div class="hero-label"><span></span><span id="hero-label"></span></div><h2 id="hero-title"></h2><p id="hero-sub"></p><div class="hero-status help-heading"><div id="hero-badge" class="hero-badge"></div><span data-help-for="estimate" data-help-label="Financial year and estimate status"></span></div></div>
             <div class="hero-art" aria-hidden="true"><div class="art-grid"></div><div class="coin"><span>₹</span></div><div class="art-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="art-plus one">+</span><span class="art-plus two">+</span></div>
           </div>
           <div id="cards" class="cards"></div>
           <div class="graphs">
-            <section class="panel trend-panel"><div class="panel-head"><div><h2>Fiscal trends</h2><p id="trend-note"></p></div><div class="segments" aria-label="Trend metric"><button type="button" data-trend="flows">Revenue &amp; spend</button><button type="button" data-trend="debt">Debt</button><button type="button" data-trend="deficit">Deficit</button></div></div><div id="trend-legend" class="legend"></div><div id="chart" class="chart"><canvas id="plot" role="img" aria-label="Fiscal trends chart"></canvas><div id="tooltip" class="tooltip" hidden></div></div><p class="chart-note">Dashed lines indicate estimates. <a href="#data">View chart data</a><a href="#sources">RBI source tables</a></p></section>
-            <section class="panel spending-panel"><div class="panel-head"><div><h2>Spending breakdown</h2><p id="spending-note"></p></div></div><div id="spending"></div></section>
+            <section class="panel trend-panel"><div class="panel-head"><div><div class="help-heading"><h2>Fiscal trends</h2><span data-help-for="trends"></span></div><p id="trend-note"></p></div><div class="segments" aria-label="Trend metric"><button type="button" data-trend="flows">Revenue &amp; spend</button><button type="button" data-trend="debt">Debt</button><button type="button" data-trend="deficit">Deficit</button></div></div><div id="trend-legend" class="legend"></div><div id="chart" class="chart"><canvas id="plot" role="img" aria-label="Fiscal trends chart"></canvas><div id="tooltip" class="tooltip" hidden></div></div><p class="chart-note">Dashed lines indicate estimates. <a href="#data">View chart data</a><a href="#sources">RBI source tables</a></p></section>
+            <section class="panel spending-panel"><div class="panel-head"><div><div class="help-heading"><h2>Spending breakdown</h2><span data-help-for="spending"></span></div><p id="spending-note"></p></div></div><div id="spending"></div></section>
           </div>
         </section>
         <section id="compare" class="view" hidden>
-          <div class="panel"><div class="panel-head compare-head"><div><h2>State &amp; UT rankings</h2><p id="compare-note"></p></div><label><span>Rank by</span><select id="metric"><option value="g">Debt as % of GSDP</option><option value="d">Outstanding debt</option><option value="r">Revenue receipts</option><option value="e">Expenditure</option><option value="f">Fiscal deficit</option><option value="i">Interest payments</option></select></label></div><div id="rankings" class="rankings"></div></div>
+          <div class="panel"><div class="panel-head compare-head"><div><div class="help-heading"><h2>State &amp; UT rankings</h2><span data-help-for="rankings"></span></div><p id="compare-note"></p></div><label><span>Rank by</span><select id="metric"><option value="g">Debt as % of GSDP</option><option value="d">Outstanding debt</option><option value="r">Revenue receipts</option><option value="e">Expenditure</option><option value="f">Fiscal deficit</option><option value="i">Interest payments</option></select></label></div><div id="rankings" class="rankings"></div></div>
         </section>
         <section id="details" class="view" hidden>
           <div id="details-content" class="detail-grid"></div>
         </section>
         <section id="data" class="view" hidden>
-          <div class="panel"><div class="panel-head"><div><h2 id="table-title"></h2><p id="table-note"></p></div></div><div class="table-wrap" id="table-wrap"></div></div>
+          <div class="panel"><div class="panel-head"><div><div class="help-heading"><h2 id="table-title"></h2><span data-help-for="table" data-help-label="Data table"></span></div><p id="table-note"></p></div></div><div class="table-wrap" id="table-wrap"></div></div>
         </section>
         <section id="sources" class="view" hidden>
-          <div class="panel sources"><div class="panel-head"><div><h2>Data sources</h2><p>RBI annual series used in this dashboard. Source tables checked 2 December 2026.</p></div></div>
+          <div class="panel sources"><div class="panel-head"><div><div class="help-heading"><h2>Data sources</h2><span data-help-for="sources"></span></div><p>RBI annual series used in this dashboard. Source tables checked 2 December 2026.</p></div></div>
             <div class="source-row"><div><h3>States and union territories</h3><p>RBI, <em>State Finances: A Study of Budgets of 2025–26</em>. Statements 2, 3 and 4 cover receipts, expenditure, and the fiscal deficit. Statements 13 and 17 cover interest and transfers. Statements 19 and 20 cover outstanding liabilities and debt ratios.</p></div><div class="source-links"><a target="_blank" rel="noopener" href="https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=State+Finances+%3A+A+Study+of+Budgets">Statements index</a><a target="_blank" rel="noopener" href="https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=23711">Revenue receipts and spending</a><a target="_blank" rel="noopener" href="https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=23712">Fiscal deficit and expenditure</a><a target="_blank" rel="noopener" href="https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=23728">Outstanding liabilities</a><a target="_blank" rel="noopener" href="https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=23729">Debt ratios</a></div></div>
             <div class="source-row"><div><h3>All India</h3><p>RBI, <em>Handbook of Statistics on Indian Economy</em>, July 2026. Table 99 covers receipts, disbursements and interest. Tables 98 and 239 cover fiscal deficits. Tables 106 and 240 cover combined liabilities and debt ratios.</p></div><div class="source-links"><a target="_blank" rel="noopener" href="https://www.rbi.org.in/scriptS/PublicationsView.aspx?id=23924">Receipts and disbursements</a><a target="_blank" rel="noopener" href="https://www.rbi.org.in/SCRIPTs/PublicationsView.aspx?id=23923">Fiscal deficit</a><a target="_blank" rel="noopener" href="https://www.rbi.org.in/SCRIPTs/PublicationsView.aspx?id=24064">Fiscal deficit as share of GDP</a><a target="_blank" rel="noopener" href="https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=23931">Combined liabilities</a><a target="_blank" rel="noopener" href="https://www.rbi.org.in/SCRIPTs/PublicationsView.aspx?id=24065">Debt as share of GDP</a></div></div>
           </div>
-          <div class="panel sources"><div class="panel-head"><div><h2>Coverage and related portals</h2><p>Find audited results, in-year figures and newer budget plans.</p></div></div>
+          <div class="panel sources"><div class="panel-head"><div><div class="help-heading"><h2>Coverage and related portals</h2><span data-help-for="coverage"></span></div><p>Find audited results, in-year figures and newer budget plans.</p></div></div>
             <div class="notice"><p>State revenue, expenditure and deficits cover FY 2023–24 through FY 2025–26. State debt goes back as far as FY 2007–08, depending on the jurisdiction. All India covers FY 2017–18 through FY 2025–26.</p>
             <p>The latest year shown is a budget estimate. Newer audited figures and budgets may be available for individual governments. The tracker covers annual fiscal aggregates. Individual department budgets, municipal finances and monthly accounts are outside its coverage.</p></div>
             <div class="source-row"><div><h3>Audited state accounts and monthly indicators</h3><p>Choose a state on the CAG portal. Use Finance Accounts for audited annual figures and Monthly Key Indicators for provisional year-to-date figures where available.</p></div><a target="_blank" rel="noopener" href="https://www.cag.gov.in/en/state-accounts-report">CAG State Accounts</a></div>
             <div class="source-row"><div><h3>Union budget and monthly accounts</h3><p>Use the Union Budget for central government plans and the Controller General of Accounts for central government receipts, expenditure and deficits during the year.</p></div><div class="source-links"><a target="_blank" rel="noopener" href="https://www.indiabudget.gov.in/">Union Budget</a><a target="_blank" rel="noopener" href="https://cga.gov.in/MonthDashboardReport/Published/list.aspx">CGA Monthly Accounts</a></div></div>
             <div class="source-row"><div><h3>New state budgets and RBI releases</h3><p>PRS collects state budget analyses based on state budget documents and CAG accounts. The RBI publishes a release calendar for the combined Centre and state series.</p></div><div class="source-links"><a target="_blank" rel="noopener" href="https://prsindia.org/budgets/states">PRS State Budgets</a><a target="_blank" rel="noopener" href="https://www.rbi.org.in/Scripts/SDDS_ViewDetails.aspx?ID=10&amp;SDDSID=288">RBI release calendar</a></div></div>
           </div>
-          <div class="panel sources"><div class="panel-head"><div><h2>Receipts, financing and interest</h2><p>The details view links to the exact table for each geography and fiscal year.</p></div></div>
+          <div class="panel sources"><div class="panel-head"><div><div class="help-heading"><h2>Receipts, financing and interest</h2><span data-help-for="source-detail"></span></div><p>The details view links to the exact table for each geography and fiscal year.</p></div></div>
             <div class="notice"><p>State details use RBI State Finances Appendices I–III for revenue, interest and capital receipts, Statements 5, 7 and 9 for financing, and Statement 18 for year-end liabilities. Appendix figures in ₹ lakh are converted to ₹ crore.</p>
             <p>All India details use RBI Bulletin Table 48. Security holder shares come from RBI Handbook Table 107. Ownership is a year-end balance by holder group and cannot be used to allocate the year’s interest payments. Balances by institution and amounts paid in interest answer different questions.</p></div>
             <div class="source-row"><div><h3>Combined financing and holders</h3><p>National accounts and year-end government security ownership.</p></div><div class="source-links"><a target="_blank" rel="noopener" href="https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=24501">RBI Bulletin Table 48</a><a target="_blank" rel="noopener" href="https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=23932">RBI Handbook Table 107</a></div></div>
           </div>
-          <div class="panel sources" id="disclaimer"><div class="panel-head"><div><h2>Public data and disclaimer</h2></div></div>
+          <div class="panel sources" id="disclaimer"><div class="panel-head"><div><div class="help-heading"><h2>Public data and disclaimer</h2><span data-help-for="disclaimer"></span></div></div></div>
             <div class="notice"><p>This independent tracker uses publicly available fiscal statistics published by the Reserve Bank of India. The RBI and the Government of India do not sponsor or endorse it. Public availability does not waive the source’s reuse terms. <a href="https://rbi.org.in/scripts/Disclaimer.aspx" target="_blank" rel="noopener">RBI website policy</a></p>
             <p>The dashboard is provided as is for general information and education. Figures can be revised, and the dashboard may contain errors or omissions. It does not provide legal, financial, investment or tax advice. Verify figures against the original publications before relying on them. To the extent permitted by law, the publishers disclaim liability for losses arising from use of or reliance on the dashboard.</p>
             <p>The app has no accounts, analytics, or personal-data forms. The hosting provider may process standard connection data.</p></div>
           </div>
-          <div class="panel sources"><div class="panel-head"><div><h2>How to read the figures</h2><p>Definitions, coverage and comparisons.</p></div></div>
+          <div class="panel sources"><div class="panel-head"><div><div class="help-heading"><h2>How to read the figures</h2><span data-help-for="methodology"></span></div><p>Definitions, coverage and comparisons.</p></div></div>
             <dl class="definitions">
               <dt>Geographies</dt><dd>All India uses the RBI’s published consolidated Centre and state figures. The RBI’s combined receipts and disbursements series excludes Delhi. All States &amp; UTs is the RBI aggregate of 28 states and Delhi, Jammu and Kashmir, and Puducherry.</dd>
               <dt>Fiscal year and estimate status</dt><dd>India’s fiscal year runs from April to March. The dashboard uses accounts through FY 2023–24, revised estimates for FY 2024–25, and budget estimates for FY 2025–26. Coverage varies by series and missing entries appear as a dash.</dd>
@@ -90,6 +90,7 @@
       </div>
     </main>
   </div>
+  <div id="section-help" class="section-help" role="tooltip" hidden></div>
   <noscript><style>#data-feedback{display:none}</style><p class="no-script">Enable JavaScript to view the dashboard and its charts.</p></noscript>
 </body>
 </html>
