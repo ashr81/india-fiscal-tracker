@@ -171,3 +171,4 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:18px 0;color:
 .analytics-preferences #analytics-current:empty{display:none}
 .analytics-actions{display:flex;gap:7px;white-space:nowrap}
 @media(max-width:520px){.analytics-preferences{flex-wrap:wrap}.analytics-preferences .analytics-actions{margin-left:auto}}
+.analytics-frame{position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;pointer-events:none}

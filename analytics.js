@@ -60,7 +60,9 @@
   function startAnalytics() {
     pageMeasured = true;
     frame = document.createElement('iframe');
-    frame.hidden = true;
+    frame.className = 'analytics-frame';
+    frame.tabIndex = -1;
+    frame.setAttribute('aria-hidden', 'true');
     frame.title = 'Visit measurement';
     frame.referrerPolicy = 'no-referrer';
     frame.src = frameUrl.href;
