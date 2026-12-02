@@ -158,8 +158,8 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:18px 0;color:
 .hero-status .hero-badge{margin-top:0}
 .hero-status .help-trigger{color:#f1eaff}
 .hero-status .help-trigger:hover,.hero-status .help-trigger[aria-expanded="true"]{background:#dfd0ff28}
-.educational-notice{margin-bottom:12px;color:var(--muted);font-size:.875rem;line-height:1.45}
+.educational-notice{margin-bottom:12px;color:#45636e;font-size:.875rem;line-height:1.45}
 .educational-notice p{display:inline}
-.educational-notice strong{font-weight:600}
+.educational-notice strong{padding:1px 4px;border-radius:4px;background:#e7eff1;font-weight:600}
 .educational-notice a{margin-inline-start:.35rem;color:inherit;white-space:nowrap}
 #disclaimer{scroll-margin-top:16px}
