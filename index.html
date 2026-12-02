@@ -6,8 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore India's government revenue, expenditure, borrowing and debt by fiscal year.">
   <title>India Fiscal Tracker</title>
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
   <script src="app.js?v=5" defer></script>
+  <script src="analytics.js?v=1" defer></script>
 </head>
 <body>
   <div class="layout">
@@ -76,7 +77,7 @@
           <div class="panel sources" id="disclaimer" role="region" aria-labelledby="disclaimer-title" tabindex="-1"><div class="panel-head"><div><div class="help-heading"><h2 id="disclaimer-title">Public data and disclaimer</h2><span data-help-for="disclaimer"></span></div></div></div>
             <div class="notice"><p>This independent tracker uses publicly available fiscal statistics published by the Reserve Bank of India. The RBI and the Government of India do not sponsor or endorse it. Public availability does not waive the source’s reuse terms. <a href="https://rbi.org.in/scripts/Disclaimer.aspx" target="_blank" rel="noopener">RBI website policy</a></p>
             <p>The dashboard is provided as is for education and general information, without any guarantee of accuracy, completeness, or timeliness. Figures may contain errors or omissions and can be revised. The dashboard does not provide legal, financial, investment, or tax advice. Verify figures against the original publications before relying on them. To the extent permitted by applicable law, the publishers disclaim liability for losses arising from use of or reliance on the dashboard.</p>
-            <p>The app has no accounts, analytics, or personal-data forms. The hosting provider may process standard connection data.</p></div>
+            <p>The app has no accounts or personal-data forms. If you allow Google Analytics, it uses cookies and processes visit and device information to measure use of the tracker. You can change your choice in Analytics settings. The hosting provider may process standard connection data. <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">How Google uses data</a></p></div>
           </div>
           <div class="panel sources"><div class="panel-head"><div><div class="help-heading"><h2>How to read the figures</h2><span data-help-for="methodology"></span></div><p>Definitions, coverage and comparisons.</p></div></div>
             <dl class="definitions">
@@ -90,10 +91,14 @@
             </dl>
           </div>
         </section>
-        <footer><span>India Fiscal Tracker</span><a href="#sources">Sources, methodology &amp; disclaimer</a></footer>
+        <footer><span>India Fiscal Tracker</span><div class="footer-links"><button type="button" id="analytics-settings" class="analytics-settings" aria-controls="analytics-preferences" aria-expanded="false" hidden>Analytics settings</button><a href="#sources">Sources, methodology &amp; disclaimer</a></div></footer>
       </div>
     </main>
   </div>
+  <section id="analytics-preferences" class="panel analytics-preferences" aria-labelledby="analytics-title" hidden>
+    <div><h2 id="analytics-title">Optional analytics</h2><p>Allow Google Analytics cookies to help us count visits. <a href="#disclaimer">Privacy notice</a></p><p id="analytics-current" aria-live="polite"></p></div>
+    <div class="analytics-actions"><button type="button" class="button" id="analytics-decline">Decline</button><button type="button" class="button" id="analytics-allow">Allow analytics</button></div>
+  </section>
   <div id="section-help" class="section-help" role="tooltip" hidden></div>
   <noscript><style>#data-feedback{display:none}</style><p class="no-script">Enable JavaScript to view the dashboard and its charts.</p></noscript>
 </body>

@@ -24,10 +24,14 @@ The 2 December 2026 audit compared 2,074 dataset entries, including missing-valu
 
 This independent project is provided as is for education and general information, without any guarantee of accuracy, completeness, or timeliness. The RBI and the Government of India do not sponsor or endorse it. Figures may be revised, and the app may contain errors or omissions. It does not provide legal, financial, investment or tax advice. Verify figures against the original publications before relying on them. To the extent permitted by applicable law, the publishers disclaim liability for losses arising from use of or reliance on the dashboard.
 
-The app includes no accounts, analytics or personal-data forms. The hosting provider may process standard connection data.
+The app has no accounts or personal-data forms. Google Analytics uses cookies and processes visit and device information only if a visitor enables it in the tracker. The preference can be changed in **Analytics settings**. The hosting provider may process standard connection data.
 
 ## Receipts, borrowing and interest
 
 The **Receipts & interest** view reads `details.js`. State and UT detail covers FY 2023–24 through FY 2025–26. All India detail covers FY 2020–21 through FY 2025–26. The export includes a source table URL and unit for every row.
 
 State figures come from RBI State Finances Appendices I–III and Statements 5, 7, 9 and 18. All India details use [RBI Bulletin Table 48](https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=24501). Year-end security holder shares use [RBI Handbook Table 107](https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=23932). Holder shares describe securities outstanding by investor group. Interest payments are reported by debt category where available.
+
+## Visit measurement
+
+The Google tag in `analytics.js` only runs on the live project path after a visitor allows analytics. It sends one explicit page-view event per document load using the tracker’s base URL, with advertising signals disabled. Keep Enhanced Measurement off for this Web stream if only basic visits are needed. It is managed in the GA4 stream settings.
