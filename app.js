@@ -721,9 +721,16 @@ async function copyViewLink() {
 }
 
 function syncRoute() {
-  const route = location.hash.slice(1);
+  const section = location.hash.slice(1);
+  const route = section === 'disclaimer' ? 'sources' : section;
   selection.route = Object.hasOwn(routes, route) ? route : 'overview';
   render();
+  if (section === 'disclaimer') {
+    const disclaimer = $('disclaimer');
+    disclaimer.focus({ preventScroll: true });
+    disclaimer.scrollIntoView();
+    return;
+  }
   window.scrollTo(0, 0);
 }
 
