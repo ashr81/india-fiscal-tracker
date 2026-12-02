@@ -5,51 +5,66 @@
   const tracker = new URL('https://ashr81.github.io/india-fiscal-tracker/');
   if (location.origin !== tracker.origin || !location.pathname.startsWith(tracker.pathname)) return;
 
-  const preferenceKey = 'india-fiscal-tracker:analytics';
   const cookiePrefix = 'ift';
   const disabledKey = 'ga-disable-' + measurementId;
+  const frameUrl = new URL('analytics-frame.html', tracker);
+
+  if (location.pathname === frameUrl.pathname) {
+    // The separate document gives the tag a stable URL and its own browser history.
+    try {
+      if (window.parent === window || window.parent[disabledKey] !== false) return;
+    } catch {
+      return;
+    }
+    installTag();
+    return;
+  }
+
+  const preferenceKey = 'india-fiscal-tracker:analytics';
   const preferences = document.getElementById('analytics-preferences');
   const settings = document.getElementById('analytics-settings');
   const settingsLabel = document.getElementById('analytics-current');
   const allow = document.getElementById('analytics-allow');
   const decline = document.getElementById('analytics-decline');
-  const adConsent = { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' };
   let choice;
-  let tagStarted = false;
+  let frame;
+  let pageMeasured = false;
 
-  function gtag() {
-    window.dataLayer.push(arguments);
-  }
-
-  function consentState(analyticsStorage) {
-    return { ...adConsent, analytics_storage: analyticsStorage };
-  }
-
-  function startAnalytics() {
-    tagStarted = true;
+  function installTag() {
+    const denied = { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied' };
     window.dataLayer = window.dataLayer || [];
-    gtag('consent', 'default', consentState('denied'));
-    gtag('consent', 'update', consentState('granted'));
+    function gtag() {
+      window.dataLayer.push(arguments);
+    }
+
+    gtag('consent', 'default', denied);
+    gtag('consent', 'update', { ...denied, analytics_storage: 'granted' });
     gtag('js', new Date());
-    gtag('set', {
+    gtag('config', measurementId, {
       page_location: tracker.href,
       page_title: 'India Fiscal Tracker',
-      page_referrer: ''
-    });
-    gtag('config', measurementId, {
-      send_page_view: false,
+      page_referrer: '',
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
       cookie_prefix: cookiePrefix,
       cookie_domain: tracker.hostname,
       cookie_path: tracker.pathname
     });
-    gtag('event', 'page_view', { send_to: measurementId });
 
     const tag = document.createElement('script');
     tag.async = true;
     tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
     document.head.append(tag);
+  }
+
+  function startAnalytics() {
+    pageMeasured = true;
+    frame = document.createElement('iframe');
+    frame.hidden = true;
+    frame.title = 'Visit measurement';
+    frame.referrerPolicy = 'no-referrer';
+    frame.src = frameUrl.href;
+    document.body.append(frame);
   }
 
   function clearAnalyticsCookies() {
@@ -65,11 +80,11 @@
     const previous = choice;
     choice = next === 'allowed' || next === 'declined' ? next : null;
     window[disabledKey] = choice !== 'allowed';
-    if (choice === 'allowed') {
-      if (!tagStarted) startAnalytics();
-      else if (previous !== 'allowed') gtag('consent', 'update', consentState('granted'));
-    } else if (previous === 'allowed') {
-      gtag('consent', 'update', consentState('denied'));
+    if (choice === 'allowed' && !pageMeasured) startAnalytics();
+    if (choice !== 'allowed' && previous === 'allowed') {
+      if (frame?.contentWindow) frame.contentWindow[disabledKey] = true;
+      frame?.remove();
+      frame = null;
       clearAnalyticsCookies();
     }
     settingsLabel.textContent = choice === 'allowed' ? 'Analytics is on.' :

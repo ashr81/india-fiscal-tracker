@@ -34,4 +34,4 @@ State figures come from RBI State Finances Appendices I–III and Statements 5, 
 
 ## Visit measurement
 
-The Google tag in `analytics.js` only runs on the live project path after a visitor allows analytics. It sends one explicit page-view event per document load using the tracker’s base URL, with advertising signals disabled. Keep Enhanced Measurement off for this Web stream if only basic visits are needed. It is managed in the GA4 stream settings.
+The Google tag in `analytics.js` only runs on the live project path after a visitor allows analytics. The tag runs in a separate document with a fixed URL so tracker filters and tab changes stay out of visit measurement. Advertising signals are disabled. Enhanced Measurement in the GA4 Web stream is managed independently.
