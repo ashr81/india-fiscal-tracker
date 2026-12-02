@@ -6,10 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore India's government revenue, expenditure, borrowing and debt by fiscal year.">
   <title>India Fiscal Tracker</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="data.js" defer></script>
-  <script src="details.js" defer></script>
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script src="app.js?v=2" defer></script>
 </head>
 <body>
   <div class="layout">
@@ -27,10 +25,14 @@
       <div class="side-note"><span data-icon="database"></span><div><strong>Official fiscal data</strong><small>Reserve Bank of India</small></div></div>
     </aside>
     <main id="main">
-      <header class="topbar"><span><span class="top-label">Public finance</span><span class="slash">/</span><strong id="crumb">Overview</strong></span><div class="top-actions"><button type="button" id="share" class="button"><span data-icon="share"></span>Copy link</button><button type="button" id="download" class="button"><span data-icon="download"></span>Export CSV</button></div></header>
+      <header class="topbar"><span><span class="top-label">Public finance</span><span class="slash">/</span><strong id="crumb">Overview</strong></span><div class="top-actions"><button type="button" id="share" class="button" disabled><span data-icon="share"></span>Copy link</button><button type="button" id="download" class="button" disabled><span data-icon="download"></span>Export CSV</button></div></header>
       <div class="content">
-        <div class="heading"><div><h1 id="title">Fiscal overview</h1><p id="subtitle">Explore how governments earn, spend, and borrow.</p></div><div class="filters" id="filters"><label id="region-field"><span>Geography</span><select id="region"></select></label><label><span>Financial year</span><select id="year"></select></label></div></div>
-        <section id="overview" class="view">
+        <div class="heading"><div><h1 id="title">Fiscal overview</h1><p id="subtitle">Explore how governments earn, spend, and borrow.</p></div><div class="filters" id="filters" hidden><label id="region-field"><span>Geography</span><select id="region"></select></label><label><span>Financial year</span><select id="year"></select></label></div></div>
+        <div id="data-feedback" class="panel data-feedback">
+          <p id="data-status" role="status" aria-atomic="true"><span class="loading-indicator" aria-hidden="true"></span><span id="data-message">Loading fiscal data…</span></p>
+          <button type="button" id="data-retry" class="button" hidden>Retry</button>
+        </div>
+        <section id="overview" class="view" hidden>
           <div class="hero">
             <div class="hero-content"><div class="hero-label"><span></span><span id="hero-label"></span></div><h2 id="hero-title"></h2><p id="hero-sub"></p><div id="hero-badge" class="hero-badge"></div></div>
             <div class="hero-art" aria-hidden="true"><div class="art-grid"></div><div class="coin"><span>₹</span></div><div class="art-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="art-plus one">+</span><span class="art-plus two">+</span></div>
@@ -88,6 +90,6 @@
       </div>
     </main>
   </div>
-  <noscript>This dashboard requires JavaScript to display its data and charts.</noscript>
+  <noscript><style>#data-feedback{display:none}</style><p class="no-script">Enable JavaScript to view the dashboard and its charts.</p></noscript>
 </body>
 </html>

@@ -1,9 +1,25 @@
 'use strict';
 
-const data = window.FISCAL_DATA;
 const india = 'All India';
 const aggregate = 'All States & UTs';
-const states = Object.keys(data).filter(name => name !== india && name !== aggregate).sort();
+let data;
+let states = [];
+const datasets = {
+  summary: {
+    file: 'data.js',
+    label: 'fiscal data',
+    read: () => window.FISCAL_DATA,
+    valid: value => Array.isArray(value?.[india]) && Array.isArray(value?.[aggregate]),
+    state: 'idle'
+  },
+  details: {
+    file: 'details.js',
+    label: 'receipts, borrowing and interest data',
+    read: () => window.FISCAL_DETAILS,
+    valid: value => Boolean(value?.records?.[india] && value?.holdings),
+    state: 'idle'
+  }
+};
 const $ = id => document.getElementById(id);
 const number = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 3 });
 const compact = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
@@ -57,7 +73,7 @@ const shared = new URLSearchParams(location.search);
 const sharedYear = Number(shared.get('year'));
 const selection = {
   route: 'overview',
-  region: Object.hasOwn(data, shared.get('region')) ? shared.get('region') : india,
+  region: shared.get('region') || india,
   year: sharedYear >= 2007 && sharedYear <= 2025 && Number.isInteger(sharedYear) ? sharedYear : 2024,
   trend: Object.hasOwn(modes, shared.get('trend')) ? shared.get('trend') : 'flows',
   metric: ['g', 'd', 'r', 'e', 'f', 'i'].includes(shared.get('metric')) ? shared.get('metric') : 'g'
@@ -76,14 +92,62 @@ function setOptions(select, choices, current) {
   select.value = current;
 }
 
-setOptions(regionSelect, [india, aggregate, ...states].map(name => [name, name]), india);
+function pendingDataset() {
+  if (selection.route === 'sources') return null;
+  if (datasets.summary.state !== 'ready') return datasets.summary;
+  if (selection.route === 'details' && datasets.details.state !== 'ready') return datasets.details;
+  return null;
+}
+
+function loadDataset(dataset) {
+  dataset.state = 'loading';
+  const script = document.createElement('script');
+  script.src = dataset.retry && location.protocol !== 'file:' ?
+    dataset.file + '?retry=' + Date.now() : dataset.file;
+  const timer = setTimeout(() => finish(), 15000);
+  function finish(value) {
+    clearTimeout(timer);
+    script.onload = null;
+    script.onerror = null;
+    script.remove();
+    const neededByCurrentView = pendingDataset() === dataset;
+    if (dataset.valid(value)) {
+      dataset.value = value;
+      dataset.state = 'ready';
+      if (dataset === datasets.summary) {
+        data = value;
+        states = Object.keys(data).filter(name => name !== india && name !== aggregate).sort();
+        if (!Object.hasOwn(data, selection.region)) selection.region = india;
+        setOptions(regionSelect, [india, aggregate, ...states].map(name => [name, name]), selection.region);
+      }
+    } else {
+      dataset.state = 'error';
+    }
+    if (neededByCurrentView) render();
+  }
+  script.onload = () => finish(dataset.read());
+  script.onerror = () => finish();
+  document.head.append(script);
+}
+
+function showDataFeedback(dataset) {
+  const panel = $('data-feedback');
+  panel.hidden = !dataset;
+  if (!dataset) return;
+  if (dataset.state === 'idle') loadDataset(dataset);
+  const failed = dataset.state === 'error';
+  panel.classList.toggle('data-error', failed);
+  $('data-message').textContent = failed ?
+    'Couldn’t load ' + dataset.label + '. Check your connection and retry.' : 'Loading ' + dataset.label + '…';
+  $('data-retry').hidden = !failed;
+}
 
 function yearsForView() {
   if (selection.route === 'compare') {
     return [...new Set(states.flatMap(name => data[name].filter(row => available(row[selection.metric])).map(row => row.y)))];
   }
   if (selection.route === 'details') {
-    return Object.keys(window.FISCAL_DETAILS.records[selection.region] || {}).map(Number);
+    return Object.keys(datasets.details.value.records[selection.region] || {}).map(Number);
   }
   if (selection.route === 'overview') {
     return data[selection.region].filter(row => modes[selection.trend].some(key => available(row[key]))).map(row => row.y);
@@ -101,12 +165,16 @@ function render() {
     if (link.dataset.route === route) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
-  document.querySelectorAll('.view').forEach(view => { view.hidden = view.id !== route; });
-  $('filters').hidden = route === 'sources';
+  const dataset = pendingDataset();
+  document.querySelectorAll('.view').forEach(view => { view.hidden = Boolean(dataset) || view.id !== route; });
+  $('filters').hidden = route === 'sources' || Boolean(dataset);
   $('download').hidden = route === 'sources';
+  $('download').disabled = Boolean(dataset);
+  $('share').disabled = Boolean(dataset);
+  showDataFeedback(dataset);
   $('metric').value = selection.metric;
   $('region-field').hidden = route === 'compare';
-  if (route === 'sources') return;
+  if (route === 'sources' || dataset) return;
   const years = yearsForView().sort((a, b) => b - a);
   if (!years.includes(selection.year)) {
     selection.year = years.find(y => y < selection.year) ?? years.at(-1);
@@ -200,7 +268,7 @@ function niceStep(span) {
 }
 
 function drawChart(highlight) {
-  if (!plotState || $('overview').hidden) return;
+  if (!ctx || !plotState || $('overview').hidden) return;
   const { points, series } = plotState;
   const { width, height } = chart.getBoundingClientRect();
   if (!width || !height) return;
@@ -307,7 +375,11 @@ canvas.addEventListener('pointerleave', () => {
   hideTooltip();
   drawChart();
 });
-new ResizeObserver(() => drawChart()).observe(chart);
+if (typeof ResizeObserver === 'function') {
+  new ResizeObserver(() => drawChart()).observe(chart);
+} else {
+  window.addEventListener('resize', () => drawChart());
+}
 
 function rankedRows() {
   return states.map(region => ({ region, ...pick(region, selection.year) }))
@@ -378,8 +450,8 @@ const detailSource = id => id === 'bulletin' ? 'https://www.rbi.org.in/Scripts/B
 
 function detailGroups() {
   const { region, year } = selection;
-  const data = window.FISCAL_DETAILS;
-  const records = data.records[region]?.[year] || {};
+  const details = datasets.details.value;
+  const records = details.records[region]?.[year] || {};
   const groups = detailOrder.filter(key => records[key]).map(key => {
     const [title, totalLabel, description] = detailSettings[key];
     return {
@@ -389,7 +461,7 @@ function detailGroups() {
     };
   });
   if (region === india || region === aggregate) {
-    const holdings = data.holdings[year] || {};
+    const holdings = details.holdings[year] || {};
     const scopes = region === india ? [
       ['Central Government Dated Securities', 'Who holds Union government bonds'],
       ['State Governments Securities', 'Who holds state government bonds'],
@@ -515,6 +587,13 @@ $('rankings').addEventListener('click', event => {
 });
 trendButtons.forEach(button => button.addEventListener('click', () => { selection.trend = button.dataset.trend; render(); }));
 $('download').addEventListener('click', exportCsv);
+$('data-retry').addEventListener('click', () => {
+  const dataset = pendingDataset();
+  if (dataset?.state !== 'error') return;
+  dataset.state = 'idle';
+  dataset.retry = true;
+  render();
+});
 $('share').hidden = location.protocol === 'file:';
 $('share').addEventListener('click', copyViewLink);
 window.addEventListener('hashchange', syncRoute);

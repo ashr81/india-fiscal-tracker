@@ -14,7 +14,7 @@ Place the contents of this folder at the root of a GitHub repository. In **Setti
 
 `data.js` is the versioned dataset. Each geography contains fiscal-year records keyed by starting year (`y`). Amounts are in ₹ crore. Missing figures are omitted or set to `null`. Use the dashboard's **Sources & notes** view for definitions and official tables. When adding an official fiscal release, verify the figures, update the year-specific estimate labels in `app.js` and the coverage notes in `index.html`, and commit the dataset and source changes together.
 
-The dashboard reads the dataset bundled with each deployment. It needs no database, runtime connection to GitHub's API, build step, or account sign-in.
+The browser loads the summary dataset when it opens a data view and requests the larger breakdown dataset only on the Receipts & interest view. Both are bundled with each deployment, and the app shows a retry control if either file cannot load. It needs no database, runtime connection to GitHub's API, build step, or account sign-in.
 
 ## Sources and disclaimer
 
