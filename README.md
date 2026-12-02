@@ -1,0 +1,25 @@
+# India Fiscal Tracker
+
+A static web app for exploring Indian government revenue receipts, expenditure, gross fiscal deficits, and outstanding debt. It includes national and state dashboards, interactive trends, rankings, CSV exports, and source notes.
+
+## Run locally
+
+Open `index.html` in a modern browser. All chart data and assets are included. Links that preserve the current dashboard view are available when hosted.
+
+## Publish on GitHub Pages
+
+Place the contents of this folder at the root of a GitHub repository. In **Settings → Pages**, choose **Deploy from a branch**, then select **main** and **/ (root)**. Share the Pages URL shown after deployment. For public hosting on the GitHub Free plan, use a public repository.
+
+## Update the data
+
+`data.js` is the versioned dataset. Each geography contains fiscal-year records keyed by starting year (`y`). Amounts are in ₹ crore. Missing figures are omitted or set to `null`. Use the dashboard's **Sources & notes** view for definitions and official tables. When adding an official fiscal release, verify the figures, update the year-specific estimate labels in `app.js` and the coverage notes in `index.html`, and commit the dataset and source changes together.
+
+The dashboard reads the dataset bundled with each deployment. It needs no database, runtime connection to GitHub's API, build step, or account sign-in.
+
+## Sources and disclaimer
+
+The dataset uses publicly available Reserve Bank of India statistics. State figures come from [State Finances: A Study of Budgets of 2025–26](https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=State+Finances+%3A+A+Study+of+Budgets), Statements 2, 3, 4, 13, 17, 19 and 20. All India figures come from the RBI Handbook, July 2026. See [Table 99 for receipts, disbursements and interest](https://www.rbi.org.in/scriptS/PublicationsView.aspx?id=23924), [Table 98 for the deficit](https://www.rbi.org.in/SCRIPTs/PublicationsView.aspx?id=23923), [Table 239 for the deficit-to-GDP ratio](https://www.rbi.org.in/SCRIPTs/PublicationsView.aspx?id=24064), [Table 106 for combined liabilities](https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=23931), and [Table 240 for the debt-to-GDP ratio](https://www.rbi.org.in/SCRIPTs/PublicationsView.aspx?id=24065). The [RBI website policy](https://rbi.org.in/scripts/Disclaimer.aspx) sets out the source’s reuse terms.
+
+This independent project is provided as is for general information and education. The RBI and the Government of India do not sponsor or endorse it. Figures may be revised, and the app may contain errors or omissions. It does not provide legal, financial, investment or tax advice. Verify figures against the original publications before relying on them. To the extent permitted by law, the publishers disclaim liability for losses arising from use of or reliance on the dashboard.
+
+The app includes no accounts, analytics or personal-data forms. The hosting provider may process standard connection data.

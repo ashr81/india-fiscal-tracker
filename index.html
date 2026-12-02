@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore India's government revenue, expenditure, borrowing and debt by fiscal year.">
+  <title>India Fiscal Tracker</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" href="#overview"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span><strong>India Fiscal</strong><small>TRACKER</small></span></a>
+      <nav aria-label="Dashboard">
+        <p class="nav-label">Explore</p>
+        <a href="#overview" data-route="overview"><span data-icon="grid"></span>Overview</a>
+        <a href="#compare" data-route="compare"><span data-icon="bars"></span>Compare states</a>
+        <a href="#data" data-route="data"><span data-icon="table"></span>Data explorer</a>
+        <p class="nav-label second">Reference</p>
+        <a href="#sources" data-route="sources"><span data-icon="book"></span>Sources &amp; notes</a>
+      </nav>
+      <div class="side-note"><span data-icon="database"></span><div><strong>Official fiscal data</strong><small>Reserve Bank of India</small></div></div>
+    </aside>
+    <main id="main">
+      <header class="topbar"><span><span class="top-label">Public finance</span><span class="slash">/</span><strong id="crumb">Overview</strong></span><div class="top-actions"><button type="button" id="share" class="button"><span data-icon="share"></span>Copy link</button><button type="button" id="download" class="button"><span data-icon="download"></span>Export CSV</button></div></header>
+      <div class="content">
+        <div class="heading"><div><h1 id="title">Fiscal overview</h1><p id="subtitle">Explore how governments earn, spend, and borrow.</p></div><div class="filters" id="filters"><label id="region-field"><span>Geography</span><select id="region"></select></label><label><span>Financial year</span><select id="year"></select></label></div></div>
+        <section id="overview" class="view">
+          <div class="hero">
+            <div class="hero-content"><div class="hero-label"><span></span><span id="hero-label"></span></div><h2 id="hero-title"></h2><p id="hero-sub"></p><div id="hero-badge" class="hero-badge"></div></div>
+            <div class="hero-art" aria-hidden="true"><div class="art-grid"></div><div class="coin"><span>₹</span></div><div class="art-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="art-plus one">+</span><span class="art-plus two">+</span></div>
+          </div>
+          <div id="cards" class="cards"></div>
+          <div class="graphs">
+            <section class="panel trend-panel"><div class="panel-head"><div><h2>Fiscal trends</h2><p id="trend-note"></p></div><div class="segments" aria-label="Trend metric"><button type="button" data-trend="flows">Revenue &amp; spend</button><button type="button" data-trend="debt">Debt</button><button type="button" data-trend="deficit">Deficit</button></div></div><div id="trend-legend" class="legend"></div><div id="chart" class="chart"><canvas id="plot" role="img" aria-label="Fiscal trends chart"></canvas><div id="tooltip" class="tooltip" hidden></div></div><p class="chart-note">Dashed lines indicate estimates. <a href="#data">View chart data</a><a href="#sources">RBI source tables</a></p></section>
+            <section class="panel spending-panel"><div class="panel-head"><div><h2>Spending breakdown</h2><p id="spending-note"></p></div></div><div id="spending"></div></section>
+          </div>
+        </section>
+        <section id="compare" class="view" hidden>
+          <div class="panel"><div class="panel-head compare-head"><div><h2>State &amp; UT rankings</h2><p id="compare-note"></p></div><label><span>Rank by</span><select id="metric"><option value="g">Debt as % of GSDP</option><option value="d">Outstanding debt</option><option value="r">Revenue receipts</option><option value="e">Expenditure</option><option value="f">Fiscal deficit</option><option value="i">Interest payments</option></select></label></div><div id="rankings" class="rankings"></div></div>
+        </section>
+        <section id="data" class="view" hidden>
+          <div class="panel"><div class="panel-head"><div><h2 id="table-title"></h2><p id="table-note"></p></div></div><div class="table-wrap" id="table-wrap"></div></div>
+        </section>
+        <section id="sources" class="view" hidden>
+          <div class="panel sources"><div class="panel-head"><div><h2>Data sources</h2><p>Published annual series used in this dashboard.</p></div></div>
+            <div class="source-row"><div><h3>States and union territories</h3><p>RBI, <em>State Finances: A Study of Budgets of 2025–26</em>. Statements 2, 3 and 4 cover receipts, expenditure, and the fiscal deficit. Statements 13 and 17 cover interest and transfers. Statements 19 and 20 cover outstanding liabilities and debt ratios.</p></div><div class="source-links"><a target="_blank" rel="noopener" href="https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=State+Finances+%3A+A+Study+of+Budgets">Statements index</a><a target="_blank" rel="noopener" href="https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=23728">Outstanding liabilities</a><a target="_blank" rel="noopener" href="https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=23729">Debt ratios</a></div></div>
+            <div class="source-row"><div><h3>All India</h3><p>RBI, <em>Handbook of Statistics on Indian Economy</em>, July 2026. Table 99 covers receipts, disbursements and interest. Tables 98 and 239 cover fiscal deficits. Tables 106 and 240 cover combined liabilities and debt ratios.</p></div><div class="source-links"><a target="_blank" rel="noopener" href="https://www.rbi.org.in/scriptS/PublicationsView.aspx?id=23924">Receipts and disbursements</a><a target="_blank" rel="noopener" href="https://www.rbi.org.in/SCRIPTs/PublicationsView.aspx?id=23923">Fiscal deficit</a><a target="_blank" rel="noopener" href="https://www.rbi.org.in/SCRIPTs/PublicationsView.aspx?id=24064">Fiscal deficit as share of GDP</a><a target="_blank" rel="noopener" href="https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=23931">Combined liabilities</a><a target="_blank" rel="noopener" href="https://www.rbi.org.in/SCRIPTs/PublicationsView.aspx?id=24065">Debt as share of GDP</a></div></div>
+          </div>
+          <div class="panel sources" id="disclaimer"><div class="panel-head"><div><h2>Public data and disclaimer</h2></div></div>
+            <div class="notice"><p>This independent tracker uses publicly available fiscal statistics published by the Reserve Bank of India. The RBI and the Government of India do not sponsor or endorse it. Public availability does not waive the source’s reuse terms. <a href="https://rbi.org.in/scripts/Disclaimer.aspx" target="_blank" rel="noopener">RBI website policy</a></p>
+            <p>The dashboard is provided as is for general information and education. Figures can be revised, and the dashboard may contain errors or omissions. It does not provide legal, financial, investment or tax advice. Verify figures against the original publications before relying on them. To the extent permitted by law, the publishers disclaim liability for losses arising from use of or reliance on the dashboard.</p>
+            <p>The app has no accounts, analytics, or personal-data forms. The hosting provider may process standard connection data.</p></div>
+          </div>
+          <div class="panel sources"><div class="panel-head"><div><h2>How to read the figures</h2><p>Definitions, coverage and comparisons.</p></div></div>
+            <dl class="definitions">
+              <dt>Geographies</dt><dd>All India uses the RBI’s published consolidated Centre and state figures. The RBI’s combined receipts and disbursements series excludes Delhi. All States &amp; UTs is the RBI aggregate of 28 states and Delhi, Jammu and Kashmir, and Puducherry.</dd>
+              <dt>Fiscal year and estimate status</dt><dd>India’s fiscal year runs from April to March. The dashboard uses accounts through FY 2023–24, revised estimates for FY 2024–25, and budget estimates for FY 2025–26. Coverage varies by series and missing entries appear as a dash.</dd>
+              <dt>Revenue receipts</dt><dd>Tax and non-tax receipts including applicable transfers and grants. Borrowing is excluded.</dd>
+              <dt>Expenditure</dt><dd>For states and UTs, the RBI fiscal-deficit measure includes revenue expenditure, capital outlay and net loans and advances. For All India, RBI Table 99 reports revenue and capital disbursements. Capital disbursements include state internal debt repayments under the RBI definition. Small differences in displayed components can arise from rounding.</dd>
+              <dt>Gross fiscal deficit</dt><dd>The published financing gap after revenue and eligible non-debt receipts. A negative figure represents a surplus.</dd>
+              <dt>Outstanding debt</dt><dd>Liabilities at end-March. Debt ratios use GDP for the two aggregate geographies and gross state domestic product (GSDP) for individual states and UTs. State time series retain breaks in RBI's published coverage, including around reorganisations.</dd>
+              <dt>Units and updates</dt><dd>Charts use Indian rupees. One lakh crore equals 100,000 crore. CSV downloads retain full published precision in crore. The dashboard is a snapshot of the releases linked above.</dd>
+            </dl>
+          </div>
+        </section>
+        <footer><span>India Fiscal Tracker</span><a href="#sources">Sources, methodology &amp; disclaimer</a></footer>
+      </div>
+    </main>
+  </div>
+  <noscript>This dashboard requires JavaScript to display its data and charts.</noscript>
+</body>
+</html>

@@ -1,0 +1,430 @@
+'use strict';
+
+const data = window.FISCAL_DATA;
+const india = 'All India';
+const aggregate = 'All States & UTs';
+const states = Object.keys(data).filter(name => name !== india && name !== aggregate).sort();
+const $ = id => document.getElementById(id);
+const number = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+const compact = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+const percent = value => number.format(value) + '%';
+const available = Number.isFinite;
+const fy = y => y + '–' + String(y + 1).slice(-2);
+const status = y => y === 2025 ? 'Budget estimate' : y === 2024 ? 'Revised estimate' : 'Actuals';
+const pick = (region, y) => data[region].find(row => row.y === y) || { y };
+const money = value => {
+  if (!available(value)) return '—';
+  const amount = Math.abs(value);
+  return (value < 0 ? '−' : '') + '₹' +
+    (amount >= 100000 ? compact.format(amount / 100000) + 'L cr' : number.format(amount) + ' cr');
+};
+const exactMoney = value => available(value) ? (value < 0 ? '−' : '') + '₹' + number.format(Math.abs(value)) + ' crore' : '—';
+
+const iconPaths = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  bars: '<path d="M4 19h16M7 15v-4m5 4V6m5 9V9"/>',
+  table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/>',
+  book: '<path d="M12 6c-3-2-7-2-9-1v14c2-1 6-1 9 1 3-2 7-2 9-1V5c-2-1-6-1-9 1zm0 0v14"/>',
+  database: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>',
+  download: '<path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/>',
+  share: '<path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/>',
+  wallet: '<path d="M21 9h-5a3 3 0 0 0 0 6h5M4 5h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a2 2 0 0 1 2-2Z"/><path d="M16 12h.01"/>',
+  spend: '<path d="M4 18h16M5 14l5-6 4 3 5-6m-4 0h4v4"/>',
+  deficit: '<path d="M4 7l6 6 4-4 6 7m-5 0h5v-5"/>',
+  debt: '<path d="M3 9h18l-9-6-9 6zm0 11h18M6 12v5m6-5v5m6-5v5"/>'
+};
+const icon = key => '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' + iconPaths[key] + '</svg>';
+document.querySelectorAll('[data-icon]').forEach(node => { node.innerHTML = icon(node.dataset.icon); });
+
+const metrics = {
+  r: ['Revenue receipts', '#008479', 'wallet', '#def5ee'],
+  e: ['Expenditure', '#6a51e9', 'spend', '#eee9ff'],
+  f: ['Fiscal deficit', '#a65324', 'deficit', '#fff0de'],
+  d: ['Outstanding debt', '#377cb0', 'debt', '#e6f2ff'],
+  g: ['Debt as % of GSDP'],
+  i: ['Interest payments']
+};
+const modes = { flows: ['r', 'e'], debt: ['d'], deficit: ['f'] };
+const routes = {
+  overview: ['Overview', 'Fiscal overview', 'Explore how governments earn, spend, and borrow.'],
+  compare: ['Compare states', 'Compare states', 'Rank states and union territories by a fiscal indicator.'],
+  data: ['Data explorer', 'Data explorer', 'Browse and export the underlying fiscal figures.'],
+  sources: ['Sources & notes', 'Sources & notes', 'Check the published tables and how the figures are defined.']
+};
+
+const shared = new URLSearchParams(location.search);
+const sharedYear = Number(shared.get('year'));
+const selection = {
+  route: 'overview',
+  region: Object.hasOwn(data, shared.get('region')) ? shared.get('region') : india,
+  year: sharedYear >= 2007 && sharedYear <= 2025 && Number.isInteger(sharedYear) ? sharedYear : 2024,
+  trend: Object.hasOwn(modes, shared.get('trend')) ? shared.get('trend') : 'flows',
+  metric: ['g', 'd', 'r', 'e', 'f', 'i'].includes(shared.get('metric')) ? shared.get('metric') : 'g'
+};
+const regionSelect = $('region');
+const yearSelect = $('year');
+const trendButtons = [...document.querySelectorAll('[data-trend]')];
+const chart = $('chart');
+const canvas = $('plot');
+const ctx = canvas.getContext('2d');
+const tooltip = $('tooltip');
+let plotState;
+
+function setOptions(select, choices, current) {
+  select.replaceChildren(...choices.map(([value, text]) => new Option(text, value)));
+  select.value = current;
+}
+
+setOptions(regionSelect, [india, aggregate, ...states].map(name => [name, name]), india);
+
+function yearsForView() {
+  if (selection.route === 'compare') {
+    return [...new Set(states.flatMap(name => data[name].filter(row => available(row[selection.metric])).map(row => row.y)))];
+  }
+  if (selection.route === 'overview') {
+    return data[selection.region].filter(row => modes[selection.trend].some(key => available(row[key]))).map(row => row.y);
+  }
+  return data[selection.region].filter(row => available(row.r) || available(row.d)).map(row => row.y);
+}
+
+function render() {
+  const { route, region } = selection;
+  const [crumb, title, subtitle] = routes[route];
+  $('crumb').textContent = crumb;
+  $('title').textContent = title;
+  $('subtitle').textContent = subtitle;
+  document.querySelectorAll('[data-route]').forEach(link => {
+    if (link.dataset.route === route) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('.view').forEach(view => { view.hidden = view.id !== route; });
+  $('filters').hidden = route === 'sources';
+  $('download').hidden = route === 'sources';
+  $('metric').value = selection.metric;
+  $('region-field').hidden = route === 'compare';
+  if (route === 'sources') return;
+  const years = yearsForView().sort((a, b) => b - a);
+  if (!years.includes(selection.year)) {
+    selection.year = years.find(y => y < selection.year) ?? years.at(-1);
+  }
+  setOptions(yearSelect, years.map(y => [y, 'FY ' + fy(y)]), selection.year);
+  regionSelect.value = region;
+  if (route === 'overview') renderOverview();
+  if (route === 'compare') renderRankings();
+  if (route === 'data') renderTable();
+}
+
+function renderOverview() {
+  const { region, year, trend } = selection;
+  const row = pick(region, year);
+  const previous = pick(region, year - 1);
+  $('hero-label').textContent = region === india ? 'General government' : region === aggregate ? 'RBI states & UTs aggregate' :
+    ['Delhi', 'Jammu and Kashmir', 'Puducherry'].includes(region) ? 'Union territory finances' : 'State finances';
+  $('hero-title').textContent = region === india ? 'India’s public finances' : region;
+  $('hero-sub').textContent = region === india ? 'Consolidated finances of the Union, states and covered union territories.' :
+    region === aggregate ? 'Combined finances of 28 states and three union territories.' :
+    'Revenue, spending and outstanding liabilities for ' + region + '.';
+  $('hero-badge').textContent = 'FY ' + fy(year) + ' · ' + status(year);
+  $('cards').innerHTML = ['r', 'e', 'f', 'd'].map(key => {
+    const [label, color, glyph, background] = metrics[key];
+    let caption = 'Data unavailable for this year';
+    if (available(row[key])) {
+      if (key === 'd' && available(row.g)) {
+        caption = percent(row.g) + ' of ' + (states.includes(region) ? 'GSDP' : 'GDP');
+      } else if (key === 'f' && available(row.fp)) {
+        caption = percent(row.fp) + ' of GDP';
+      } else if (available(previous[key]) && previous[key] > 0) {
+        const change = (row[key] - previous[key]) / previous[key] * 100;
+        caption = (change < 0 ? '−' : change > 0 ? '+' : '') + percent(Math.abs(change)) + ' vs. FY ' + fy(year - 1);
+      } else {
+        caption = key === 'd' ? 'At end-March' : status(year);
+      }
+    }
+    const cardLabel = key === 'f' && row.f < 0 ? 'Fiscal surplus' : label;
+    const cardValue = key === 'f' && row.f < 0 ? -row.f : row[key];
+    return '<article class="card"><span class="card-icon" style="--tone:' + color + ';--tone-bg:' + background +
+      '">' + icon(glyph) + '</span><h3>' + cardLabel + '</h3><strong class="value" title="' + exactMoney(cardValue) + '">' +
+      money(cardValue) + '</strong><small>' + caption + '</small></article>';
+  }).join('');
+  trendButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.trend === trend)));
+  const series = modes[trend].map(key => ({ label: metrics[key][0], color: metrics[key][1], key }));
+  $('trend-note').textContent = region + ' · ' + (trend === 'debt' ? 'End-March liabilities' : 'Annual figures');
+  $('trend-legend').innerHTML = series.map(item => '<span>' + swatch(item.color) + item.label + '</span>').join('');
+  const points = data[region].filter(point => series.some(item => available(point[item.key])));
+  canvas.setAttribute('aria-label', series.map(item => item.label).join(' and ') + ' for ' + region + ', fiscal years ' +
+    fy(points[0].y) + ' through ' + fy(points.at(-1).y) + '. Exact figures are in the data explorer.');
+  plotState = { points, series };
+  hideTooltip();
+  drawChart();
+  renderSpending(row);
+}
+
+const swatch = color => '<i class="swatch" style="--color:' + color + '" aria-hidden="true"></i>';
+
+function renderSpending(row) {
+  $('spending-note').textContent = 'FY ' + fy(row.y) + ' · ' + status(row.y);
+  if (!available(row.e) || !available(row.ce) || row.e <= 0) {
+    $('spending').innerHTML = '<p class="empty">Spending detail is unavailable for this year.</p>';
+    return;
+  }
+  const items = [
+    ['Revenue expenditure', row.re, '#6f52ed'],
+    [selection.region === india ? 'Capital disbursements' : 'Capital outlay', row.ce, '#1ba89a']
+  ];
+  if (available(row.l)) items.push(['Net lending', row.l, '#d19055']);
+  const hasNegative = items.some(([, value]) => value < 0);
+  let start = 0;
+  const slices = items.map(([, value, color]) => {
+    const end = Math.min(100, start + value / row.e * 100);
+    const slice = color + ' ' + start + '% ' + end + '%';
+    start = end;
+    return slice;
+  });
+  const ring = hasNegative ? '#efedf8' : 'conic-gradient(' + slices.concat('#efedf8 ' + start + '% 100%').join(',') + ')';
+  $('spending').innerHTML = '<div class="donut" style="background:' + ring + '"><div><strong>' + money(row.e) +
+    '</strong><small>Total expenditure</small></div></div>' + (hasNegative ? '<p class="chart-note">Net lending was negative this year.</p>' : '') +
+    '<dl class="spend-list">' + items.map(([label, value, color]) =>
+      '<div class="spend-row"><dt>' + swatch(color) + label + '</dt><dd title="' + exactMoney(value) + '">' +
+      money(value) + '</dd></div>').join('') + '</dl>';
+}
+
+function niceStep(span) {
+  const rough = (span || 1) / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  return ([1, 2, 2.5, 5, 10].find(factor => factor * magnitude >= rough) ?? 10) * magnitude;
+}
+
+function drawChart(highlight) {
+  if (!plotState || $('overview').hidden) return;
+  const { points, series } = plotState;
+  const { width, height } = chart.getBoundingClientRect();
+  if (!width || !height) return;
+  const scale = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+
+  const values = points.flatMap(row => series.map(item => row[item.key])).filter(available);
+  const min = Math.min(0, ...values);
+  const max = Math.max(0, ...values);
+  const step = niceStep(max - min);
+  const low = Math.floor(min / step) * step;
+  const high = Math.max(step, Math.ceil(max / step) * step);
+  const divisor = Math.max(Math.abs(low), high) >= 100000 ? 100000 : 1;
+  const left = 44, right = width - 20, top = 26, bottom = height - 31;
+  const x = index => points.length === 1 ? (left + right) / 2 : left + index * (right - left) / (points.length - 1);
+  const y = value => bottom - (value - low) / (high - low) * (bottom - top);
+  plotState.x = x;
+  ctx.font = '11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.fillStyle = '#626a81';
+  ctx.textAlign = 'left';
+  ctx.fillText(divisor === 1 ? '₹ crore' : '₹ lakh crore', 0, 13);
+  ctx.textAlign = 'right';
+  for (let n = 0; n <= Math.round((high - low) / step); n++) {
+    const tick = low + n * step;
+    ctx.strokeStyle = tick === 0 ? '#d5d7e6' : '#ececf4';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(left, y(tick));
+    ctx.lineTo(right, y(tick));
+    ctx.stroke();
+    ctx.fillText(compact.format(tick / divisor), left - 7, y(tick) + 4);
+  }
+  const labelInterval = Math.max(1, Math.ceil((points.length - 1) / Math.max(1, Math.floor((right - left) / 63))));
+  ctx.textAlign = 'center';
+  points.forEach((point, index) => {
+    if (index === points.length - 1 || (index % labelInterval === 0 && index <= points.length - 1 - labelInterval)) {
+      ctx.fillText(String(point.y).slice(2) + '–' + fy(point.y).slice(-2), x(index), bottom + 19);
+    }
+  });
+  const focus = highlight ?? points.findIndex(point => point.y === selection.year);
+  if (focus >= 0) {
+    ctx.strokeStyle = '#d6c9fc';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x(focus), top);
+    ctx.lineTo(x(focus), bottom);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  series.forEach(item => {
+    points.forEach((point, index) => {
+      const value = point[item.key];
+      const before = points[index - 1]?.[item.key];
+      if (!available(value)) return;
+      ctx.strokeStyle = item.color;
+      if (available(before)) {
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash(point.y >= 2024 ? [6, 4] : []);
+        ctx.beginPath();
+        ctx.moveTo(x(index - 1), y(before));
+        ctx.lineTo(x(index), y(value));
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    });
+    points.forEach((point, index) => {
+      const value = point[item.key];
+      if (!available(value)) return;
+      ctx.strokeStyle = item.color;
+      ctx.fillStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x(index), y(value), index === focus ? 5 : 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+  });
+}
+
+function hideTooltip() {
+  tooltip.hidden = true;
+}
+
+canvas.addEventListener('pointermove', event => {
+  if (!plotState?.x) return;
+  const { points, series, x } = plotState;
+  const bounds = canvas.getBoundingClientRect();
+  const mouse = event.clientX - bounds.left;
+  const index = points.reduce((best, _, i) => Math.abs(x(i) - mouse) < Math.abs(x(best) - mouse) ? i : best, 0);
+  const point = points[index];
+  drawChart(index);
+  tooltip.innerHTML = '<strong>FY ' + fy(point.y) + ' · ' + status(point.y) + '</strong>' +
+    series.map(item => '<div>' + item.label + ' · ' + exactMoney(point[item.key]) + '</div>').join('');
+  tooltip.hidden = false;
+  tooltip.style.top = '19px';
+  tooltip.style.left = Math.max(0, Math.min(bounds.width - tooltip.offsetWidth, x(index) + 10)) + 'px';
+});
+canvas.addEventListener('pointerleave', () => {
+  hideTooltip();
+  drawChart();
+});
+new ResizeObserver(() => drawChart()).observe(chart);
+
+function rankedRows() {
+  return states.map(region => ({ region, ...pick(region, selection.year) }))
+    .filter(row => available(row[selection.metric]))
+    .sort((a, b) => b[selection.metric] - a[selection.metric] || a.region.localeCompare(b.region));
+}
+
+function renderRankings() {
+  const { metric, year } = selection;
+  const rows = rankedRows();
+  const min = Math.min(0, ...rows.map(row => row[metric]));
+  const max = Math.max(0, ...rows.map(row => row[metric]));
+  const span = max - min || 1;
+  const zero = -min / span * 100;
+  $('compare-note').textContent = 'FY ' + fy(year) + ' · ' + status(year) + ' · ' + rows.length + ' governments';
+  $('rankings').innerHTML = rows.map((row, index) => {
+    const value = row[metric];
+    const width = Math.abs(value) / span * 100;
+    const left = value >= 0 ? zero : zero - width;
+    return '<div class="rank-row"><span class="rank-no">' + (index + 1) + '</span><button type="button" data-region="' + row.region +
+      '">' + row.region + '</button><div class="rank-track" aria-hidden="true"><span class="rank-fill ' +
+      (value < 0 ? 'negative' : '') + '" style="--left:' + left + '%;--width:' + width + '%"></span></div><span class="rank-value" title="' +
+      (metric === 'g' ? percent(value) : exactMoney(value)) + '">' + (metric === 'g' ? percent(value) : money(value)) + '</span></div>';
+  }).join('');
+  if (!rows.length) $('rankings').innerHTML = '<p class="empty">No figures are available for this year.</p>';
+}
+
+const tableFields = [
+  ['r', 'Revenue receipts'], ['e', 'Expenditure'], ['f', 'Fiscal deficit'], ['d', 'Outstanding debt'],
+  ['g', 'Debt ratio (%)'], ['re', 'Revenue expenditure'], ['ce', 'Capital outlay / disbursements'],
+  ['l', 'Lending'], ['i', 'Interest payments'], ['t', 'Gross transfers from Centre'], ['tax', 'Tax receipts']
+];
+
+function tableRows() {
+  return data[selection.region].filter(row => available(row.r) || available(row.d)).slice().reverse();
+}
+
+function fieldsFor(rows) {
+  return tableFields.filter(([key]) => rows.some(row => available(row[key])));
+}
+
+function renderTable() {
+  const rows = tableRows();
+  const fields = fieldsFor(rows);
+  $('table-title').textContent = selection.region;
+  $('table-note').textContent = 'Amounts in ₹ crore. Debt ratio uses ' +
+    (states.includes(selection.region) ? 'GSDP.' : 'GDP.');
+  $('table-wrap').innerHTML = '<table aria-label="Fiscal data by year"><thead><tr><th scope="col">Financial year</th><th scope="col">Status</th>' +
+    fields.map(([, label]) => '<th scope="col">' + label + '</th>').join('') + '</tr></thead><tbody>' +
+    rows.map(row => '<tr' + (row.y === selection.year ? ' class="selected"' : '') + '><th scope="row">FY ' + fy(row.y) + '</th><td>' +
+      status(row.y) + '</td>' + fields.map(([key]) => '<td>' + (available(row[key]) ? number.format(row[key]) : '—') + '</td>').join('') + '</tr>').join('') +
+    '</tbody></table>';
+  const chosen = $('table-wrap').querySelector('.selected');
+  if (chosen) chosen.setAttribute('aria-current', 'true');
+}
+
+function exportCsv() {
+  let records;
+  let label;
+  if (selection.route === 'compare') {
+    label = 'state-rankings-' + selection.year;
+    records = [['Rank', 'Government', 'Financial year', 'Status', metrics[selection.metric][0] + (selection.metric === 'g' ? '' : ' (₹ crore)')],
+      ...rankedRows().map((row, index) => [index + 1, row.region, fy(row.y), status(row.y), row[selection.metric]])];
+  } else {
+    const rows = tableRows();
+    const fields = fieldsFor(rows);
+    label = selection.region.toLowerCase().replace(/[^a-z]+/g, '-');
+    records = [['Government', 'Financial year', 'Status', 'Debt status', ...fields.map(([key, field]) => field + (key === 'g' ? '' : ' (₹ crore)'))],
+      ...rows.map(row => [selection.region, fy(row.y), status(row.y), available(row.d) ? status(row.y) : '',
+        ...fields.map(([key]) => row[key] ?? '')])];
+  }
+  const value = cell => '"' + String(cell).replaceAll('"', '""') + '"';
+  const file = new Blob(['\ufeff', records.map(record => record.map(value).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'india-fiscal-' + label + '.csv';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function copyViewLink() {
+  const url = new URL(location.href);
+  url.search = new URLSearchParams({
+    region: selection.region,
+    year: selection.year,
+    trend: selection.trend,
+    metric: selection.metric
+  });
+  url.hash = selection.route;
+  try {
+    await navigator.clipboard.writeText(url.href);
+    const share = $('share');
+    share.lastChild.textContent = 'Link copied';
+    setTimeout(() => { share.lastChild.textContent = 'Copy link'; }, 1500);
+  } catch {
+    window.prompt('Copy the link to this view', url.href);
+  }
+}
+
+function syncRoute() {
+  const route = location.hash.slice(1);
+  selection.route = Object.hasOwn(routes, route) ? route : 'overview';
+  render();
+  window.scrollTo(0, 0);
+}
+
+regionSelect.addEventListener('change', () => { selection.region = regionSelect.value; render(); });
+yearSelect.addEventListener('change', () => { selection.year = Number(yearSelect.value); render(); });
+$('metric').addEventListener('change', event => { selection.metric = event.target.value; render(); });
+$('rankings').addEventListener('click', event => {
+  const button = event.target.closest('[data-region]');
+  if (!button) return;
+  selection.region = button.dataset.region;
+  if (!available(pick(selection.region, selection.year).r)) selection.trend = 'debt';
+  location.hash = 'overview';
+});
+trendButtons.forEach(button => button.addEventListener('click', () => { selection.trend = button.dataset.trend; render(); }));
+$('download').addEventListener('click', exportCsv);
+$('share').hidden = location.protocol === 'file:';
+$('share').addEventListener('click', copyViewLink);
+window.addEventListener('hashchange', syncRoute);
+syncRoute();
