@@ -1,6 +1,6 @@
 # India Fiscal Tracker
 
-A static web app for exploring Indian government revenue receipts, expenditure, gross fiscal deficits, and outstanding debt. It includes national and state dashboards, interactive trends, rankings, CSV exports, and source notes.
+A static web app for exploring Indian government revenue receipts, expenditure, gross fiscal deficits, and outstanding debt. It includes national and state dashboards, interactive trends, rankings, receipts and financing breakdowns, interest categories, CSV exports, and source notes.
 
 ## Run locally
 
@@ -25,3 +25,9 @@ The 2 December 2026 audit compared 2,074 dataset entries, including missing-valu
 This independent project is provided as is for general information and education. The RBI and the Government of India do not sponsor or endorse it. Figures may be revised, and the app may contain errors or omissions. It does not provide legal, financial, investment or tax advice. Verify figures against the original publications before relying on them. To the extent permitted by law, the publishers disclaim liability for losses arising from use of or reliance on the dashboard.
 
 The app includes no accounts, analytics or personal-data forms. The hosting provider may process standard connection data.
+
+## Receipts, borrowing and interest
+
+The **Receipts & interest** view reads `details.js`. State and UT detail covers FY 2023–24 through FY 2025–26. All India detail covers FY 2020–21 through FY 2025–26. The export includes a source table URL and unit for every row.
+
+State figures come from RBI State Finances Appendices I–III and Statements 5, 7, 9 and 18. All India details use [RBI Bulletin Table 48](https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=24501). Year-end security holder shares use [RBI Handbook Table 107](https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=23932). Holder shares describe securities outstanding by investor group. Interest payments are reported by debt category where available.

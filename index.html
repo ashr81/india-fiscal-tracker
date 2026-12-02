@@ -8,6 +8,7 @@
   <title>India Fiscal Tracker</title>
   <link rel="stylesheet" href="style.css">
   <script src="data.js" defer></script>
+  <script src="details.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -18,6 +19,7 @@
         <p class="nav-label">Explore</p>
         <a href="#overview" data-route="overview"><span data-icon="grid"></span>Overview</a>
         <a href="#compare" data-route="compare"><span data-icon="bars"></span>Compare states</a>
+        <a href="#details" data-route="details"><span data-icon="wallet"></span>Receipts &amp; interest</a>
         <a href="#data" data-route="data"><span data-icon="table"></span>Data explorer</a>
         <p class="nav-label second">Reference</p>
         <a href="#sources" data-route="sources"><span data-icon="book"></span>Sources &amp; notes</a>
@@ -42,6 +44,9 @@
         <section id="compare" class="view" hidden>
           <div class="panel"><div class="panel-head compare-head"><div><h2>State &amp; UT rankings</h2><p id="compare-note"></p></div><label><span>Rank by</span><select id="metric"><option value="g">Debt as % of GSDP</option><option value="d">Outstanding debt</option><option value="r">Revenue receipts</option><option value="e">Expenditure</option><option value="f">Fiscal deficit</option><option value="i">Interest payments</option></select></label></div><div id="rankings" class="rankings"></div></div>
         </section>
+        <section id="details" class="view" hidden>
+          <div id="details-content" class="detail-grid"></div>
+        </section>
         <section id="data" class="view" hidden>
           <div class="panel"><div class="panel-head"><div><h2 id="table-title"></h2><p id="table-note"></p></div></div><div class="table-wrap" id="table-wrap"></div></div>
         </section>
@@ -56,6 +61,11 @@
             <div class="source-row"><div><h3>Audited state accounts and monthly indicators</h3><p>Choose a state on the CAG portal. Use Finance Accounts for audited annual figures and Monthly Key Indicators for provisional year-to-date figures where available.</p></div><a target="_blank" rel="noopener" href="https://www.cag.gov.in/en/state-accounts-report">CAG State Accounts</a></div>
             <div class="source-row"><div><h3>Union budget and monthly accounts</h3><p>Use the Union Budget for central government plans and the Controller General of Accounts for central government receipts, expenditure and deficits during the year.</p></div><div class="source-links"><a target="_blank" rel="noopener" href="https://www.indiabudget.gov.in/">Union Budget</a><a target="_blank" rel="noopener" href="https://cga.gov.in/MonthDashboardReport/Published/list.aspx">CGA Monthly Accounts</a></div></div>
             <div class="source-row"><div><h3>New state budgets and RBI releases</h3><p>PRS collects state budget analyses based on state budget documents and CAG accounts. The RBI publishes a release calendar for the combined Centre and state series.</p></div><div class="source-links"><a target="_blank" rel="noopener" href="https://prsindia.org/budgets/states">PRS State Budgets</a><a target="_blank" rel="noopener" href="https://www.rbi.org.in/Scripts/SDDS_ViewDetails.aspx?ID=10&amp;SDDSID=288">RBI release calendar</a></div></div>
+          </div>
+          <div class="panel sources"><div class="panel-head"><div><h2>Receipts, financing and interest</h2><p>The details view links to the exact table for each geography and fiscal year.</p></div></div>
+            <div class="notice"><p>State details use RBI State Finances Appendices I–III for revenue, interest and capital receipts, Statements 5, 7 and 9 for financing, and Statement 18 for year-end liabilities. Appendix figures in ₹ lakh are converted to ₹ crore.</p>
+            <p>All India details use RBI Bulletin Table 48. Security holder shares come from RBI Handbook Table 107. Ownership is a year-end balance by holder group and cannot be used to allocate the year’s interest payments. Balances by institution and amounts paid in interest answer different questions.</p></div>
+            <div class="source-row"><div><h3>Combined financing and holders</h3><p>National accounts and year-end government security ownership.</p></div><div class="source-links"><a target="_blank" rel="noopener" href="https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=24501">RBI Bulletin Table 48</a><a target="_blank" rel="noopener" href="https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=23932">RBI Handbook Table 107</a></div></div>
           </div>
           <div class="panel sources" id="disclaimer"><div class="panel-head"><div><h2>Public data and disclaimer</h2></div></div>
             <div class="notice"><p>This independent tracker uses publicly available fiscal statistics published by the Reserve Bank of India. The RBI and the Government of India do not sponsor or endorse it. Public availability does not waive the source’s reuse terms. <a href="https://rbi.org.in/scripts/Disclaimer.aspx" target="_blank" rel="noopener">RBI website policy</a></p>

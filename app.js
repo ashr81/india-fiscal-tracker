@@ -5,7 +5,7 @@ const india = 'All India';
 const aggregate = 'All States & UTs';
 const states = Object.keys(data).filter(name => name !== india && name !== aggregate).sort();
 const $ = id => document.getElementById(id);
-const number = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+const number = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 3 });
 const compact = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 const percent = value => number.format(value) + '%';
 const available = Number.isFinite;
@@ -48,6 +48,7 @@ const modes = { flows: ['r', 'e'], debt: ['d'], deficit: ['f'] };
 const routes = {
   overview: ['Overview', 'Fiscal overview', 'Explore how governments earn, spend, and borrow.'],
   compare: ['Compare states', 'Compare states', 'Rank states and union territories by a fiscal indicator.'],
+  details: ['Receipts & interest', 'Receipts, borrowing & interest', 'Follow where government money comes from and what it pays interest on.'],
   data: ['Data explorer', 'Data explorer', 'Browse and export the underlying fiscal figures.'],
   sources: ['Sources & notes', 'Sources & notes', 'Check the published tables and how the figures are defined.']
 };
@@ -81,6 +82,9 @@ function yearsForView() {
   if (selection.route === 'compare') {
     return [...new Set(states.flatMap(name => data[name].filter(row => available(row[selection.metric])).map(row => row.y)))];
   }
+  if (selection.route === 'details') {
+    return Object.keys(window.FISCAL_DETAILS.records[selection.region] || {}).map(Number);
+  }
   if (selection.route === 'overview') {
     return data[selection.region].filter(row => modes[selection.trend].some(key => available(row[key]))).map(row => row.y);
   }
@@ -112,6 +116,7 @@ function render() {
   if (route === 'overview') renderOverview();
   if (route === 'compare') renderRankings();
   if (route === 'data') renderTable();
+  if (route === 'details') renderFiscalDetails();
 }
 
 function renderOverview() {
@@ -359,6 +364,89 @@ function renderTable() {
   if (chosen) chosen.setAttribute('aria-current', 'true');
 }
 
+const detailSettings = {
+  receipts: ['Where revenue comes from', 'Revenue receipts', 'Taxes, transfers and non-tax income.'],
+  capital: ['Non-debt capital receipts', 'Reported subtotal', 'Loan recoveries and other capital receipts.'],
+  gross: ['Gross debt receipts', 'Internal debt and Centre loans', 'Borrowings received during the year, before repayments.'],
+  financing: ['How the deficit is financed', 'Gross fiscal deficit', 'Annual financing flows. Negative entries reduce financing.'],
+  liabilities: ['Who the government owes', 'Outstanding liabilities', 'Balances at end-March. Liabilities include bonds, loans and public-account balances.'],
+  interest: ['What the government pays interest on', 'Gross interest payments', 'Amounts paid by debt category. The Centre and NSSF are separate where the RBI reports them.']
+};
+const detailOrder = ['receipts', 'interest', 'capital', 'financing', 'gross', 'liabilities'];
+const detailSource = id => id === 'bulletin' ? 'https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=24501' :
+  'https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=' + id;
+
+function detailGroups() {
+  const { region, year } = selection;
+  const data = window.FISCAL_DETAILS;
+  const records = data.records[region]?.[year] || {};
+  const groups = detailOrder.filter(key => records[key]).map(key => {
+    const [title, totalLabel, description] = detailSettings[key];
+    return {
+      ...records[key], title, totalLabel, description: region === india && key === 'interest' ?
+        'The combined RBI table reports total interest. See the ownership charts for who held securities at year-end.' : description,
+      scope: region, basis: status(year)
+    };
+  });
+  if (region === india || region === aggregate) {
+    const holdings = data.holdings[year] || {};
+    const scopes = region === india ? [
+      ['Central Government Dated Securities', 'Who holds Union government bonds'],
+      ['State Governments Securities', 'Who holds state government bonds'],
+      ['Treasury Bills', 'Who holds Treasury bills']
+    ] : [['State Governments Securities', 'Who holds state government bonds']];
+    scopes.forEach(([scope, title]) => {
+      if (!holdings[scope]) return;
+      groups.push({...holdings[scope], title, totalLabel: 'Securities outstanding',
+        description: 'Share held by investor group at end-March. The RBI reports ownership shares separately from interest paid.',
+        scope, basis: 'End-March holdings', shares: true});
+    });
+  }
+  return groups;
+}
+
+function detailValue(value, shares) {
+  return available(value) ? shares ? percent(value) : money(value) : '—';
+}
+
+function renderFiscalDetails() {
+  const groups = detailGroups();
+  $('details-content').innerHTML = groups.map(group => {
+    const values = group.items.map(([, value]) => value).filter(available);
+    const min = Math.min(0, ...values);
+    const max = Math.max(0, ...values);
+    const span = max - min || 1;
+    const zero = -min / span * 100;
+    const rows = group.items.map(([label, value]) => {
+      const width = available(value) ? Math.abs(value) / span * 100 : 0;
+      const left = value >= 0 ? zero : zero - width;
+      return '<div class="detail-row"><dt>' + label + '</dt><dd title="' +
+        (group.shares ? detailValue(value, true) : exactMoney(value)) + '">' + detailValue(value, group.shares) +
+        '</dd><div class="rank-track" aria-hidden="true"><span class="rank-fill ' + (value < 0 ? 'negative' : '') +
+        '" style="--left:' + left + '%;--width:' + width + '%"></span></div></div>';
+    }).join('');
+    return '<section class="panel detail-card"><div class="panel-head"><div><h2>' + group.title +
+      '</h2><p>' + group.description + '</p></div></div><div class="detail-total"><span>' + group.totalLabel +
+      '</span><strong title="' + exactMoney(group.total) + '">' + money(group.total) + '</strong></div>' +
+      (rows ? '<dl class="detail-lines">' + rows + '</dl>' : '') +
+      '<div class="detail-foot"><span>FY ' + fy(selection.year) + ' · ' + group.basis + '</span><a href="' +
+      detailSource(group.source) + '" target="_blank" rel="noopener">RBI source table</a></div></section>';
+  }).join('');
+}
+
+function detailCsv() {
+  const headers = ['Geography', 'Financial year', 'Basis', 'Section', 'Scope', 'Line item', 'Value', 'Unit', 'Source'];
+  const rows = detailGroups().flatMap(group => {
+    const common = [selection.region, fy(selection.year), group.basis, group.title, group.scope];
+    const address = detailSource(group.source);
+    return [
+      [...common, group.totalLabel, group.total, '₹ crore', address],
+      ...group.items.map(([label, amount]) => [...common, label, amount ?? '', group.shares ? '%' : '₹ crore', address])
+    ];
+  });
+  return [headers, ...rows];
+}
+
 function exportCsv() {
   let records;
   let label;
@@ -366,6 +454,9 @@ function exportCsv() {
     label = 'state-rankings-' + selection.year;
     records = [['Rank', 'Government', 'Financial year', 'Status', metrics[selection.metric][0] + (selection.metric === 'g' ? '' : ' (₹ crore)')],
       ...rankedRows().map((row, index) => [index + 1, row.region, fy(row.y), status(row.y), row[selection.metric]])];
+  } else if (selection.route === 'details') {
+    label = 'breakdown-' + selection.region.toLowerCase().replace(/[^a-z]+/g, '-') + '-' + selection.year;
+    records = detailCsv();
   } else {
     const rows = tableRows();
     const fields = fieldsFor(rows);
