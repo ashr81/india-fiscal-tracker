@@ -163,7 +163,8 @@ document.addEventListener('click', event => {
   if (anchor) {
     if (anchor === helpAnchor && helpPinned) closeHelp();
     else openHelp(anchor, true);
-  } else if (!helpPopup.contains(event.target)) {
+  } else if (!helpPopup.contains(event.target) &&
+    !(helpAnchor?.dataset.help === 'trends' && event.target.closest('[data-trend]'))) {
     closeHelp();
   }
 });
@@ -391,7 +392,7 @@ function niceStep(span) {
   return ([1, 2, 2.5, 5, 10].find(factor => factor * magnitude >= rough) ?? 10) * magnitude;
 }
 
-function drawChart(highlight) {
+function drawChart() {
   if (!ctx || !plotState || $('overview').hidden) return;
   const { points, series } = plotState;
   const { width, height } = chart.getBoundingClientRect();
@@ -434,7 +435,7 @@ function drawChart(highlight) {
       ctx.fillText(String(point.y).slice(2) + '–' + fy(point.y).slice(-2), x(index), bottom + 19);
     }
   });
-  const focus = highlight ?? points.findIndex(point => point.y === selection.year);
+  const focus = plotState.activeIndex ?? points.findIndex(point => point.y === selection.year);
   if (focus >= 0) {
     ctx.strokeStyle = '#d6c9fc';
     ctx.setLineDash([4, 4]);
@@ -475,26 +476,53 @@ function drawChart(highlight) {
       ctx.stroke();
     });
   });
+  if (plotState.activeIndex !== undefined && !tooltip.hidden) {
+    tooltip.style.top = '19px';
+    tooltip.style.left = Math.max(0, Math.min(width - tooltip.offsetWidth, x(plotState.activeIndex) + 10)) + 'px';
+  }
 }
 
 function hideTooltip() {
   tooltip.hidden = true;
+  if (plotState) plotState.activeIndex = undefined;
 }
 
-canvas.addEventListener('pointermove', event => {
-  if (!plotState?.x) return;
-  const { points, series, x } = plotState;
-  const bounds = canvas.getBoundingClientRect();
-  const mouse = event.clientX - bounds.left;
-  const index = points.reduce((best, _, i) => Math.abs(x(i) - mouse) < Math.abs(x(best) - mouse) ? i : best, 0);
+function showChartTooltip(index) {
+  const { points, series } = plotState;
   const point = points[index];
-  drawChart(index);
+  plotState.activeIndex = index;
+  plotState.inspectedYear = point.y;
   tooltip.innerHTML = '<strong>FY ' + fy(point.y) + ' · ' + status(point.y) + '</strong>' +
     series.map(item => '<div>' + item.label + ' · ' + exactMoney(point[item.key]) + '</div>').join('');
   tooltip.hidden = false;
-  tooltip.style.top = '19px';
-  tooltip.style.left = Math.max(0, Math.min(bounds.width - tooltip.offsetWidth, x(index) + 10)) + 'px';
-});
+  drawChart();
+}
+
+function switchTrend(trend) {
+  if (trend === selection.trend) return;
+  const inspectedYear = plotState?.inspectedYear;
+  const trendHelp = helpPinned && helpAnchor?.dataset.help === 'trends' ? helpAnchor : null;
+  selection.trend = trend;
+  render();
+
+  if (trendHelp) openHelp(trendHelp, true);
+  if (inspectedYear === undefined) return;
+
+  const points = plotState.points;
+  const found = points.findIndex(point => point.y === inspectedYear);
+  if (found >= 0) showChartTooltip(found);
+}
+
+function inspectChartPointer(event) {
+  if (!plotState?.x) return;
+  const { points, x } = plotState;
+  const mouse = event.clientX - canvas.getBoundingClientRect().left;
+  const index = points.reduce((best, _, i) => Math.abs(x(i) - mouse) < Math.abs(x(best) - mouse) ? i : best, 0);
+  if (plotState.activeIndex !== index) showChartTooltip(index);
+}
+
+canvas.addEventListener('pointermove', inspectChartPointer);
+canvas.addEventListener('pointerdown', inspectChartPointer);
 canvas.addEventListener('pointerleave', () => {
   hideTooltip();
   drawChart();
@@ -709,7 +737,7 @@ $('rankings').addEventListener('click', event => {
   if (!available(pick(selection.region, selection.year).r)) selection.trend = 'debt';
   location.hash = 'overview';
 });
-trendButtons.forEach(button => button.addEventListener('click', () => { selection.trend = button.dataset.trend; render(); }));
+trendButtons.forEach(button => button.addEventListener('click', () => switchTrend(button.dataset.trend)));
 $('download').addEventListener('click', exportCsv);
 $('data-retry').addEventListener('click', () => {
   const dataset = pendingDataset();
